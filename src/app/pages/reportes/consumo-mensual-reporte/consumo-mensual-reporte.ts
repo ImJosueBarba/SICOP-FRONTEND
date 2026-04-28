@@ -1,26 +1,51 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 import * as ExcelJS from 'exceljs';
 
 @Component({
   selector: 'app-consumo-mensual-reporte',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './consumo-mensual-reporte.html',
-  styleUrl: './consumo-mensual-reporte.css'
+  styleUrl: './consumo-mensual-reporte.css',
+  encapsulation: ViewEncapsulation.None
 })
 export class ConsumoMensualReporte implements OnInit {
+  private http = inject(HttpClient);
+
   registros: any[] = [];
   loading = false;
+  exportando = false;
   error: string | null = null;
-  
-  mesSeleccionado: string = '';
-  anioSeleccionado: string = '';
-  quimicoSeleccionado: string = '';
-  
-  constructor(private http: HttpClient) {}
+
+  mesSeleccionado = '';
+  anioSeleccionado = '';
+  quimicoSeleccionado = '';
+  textoBusqueda = '';
+
+  get registrosFiltrados(): any[] {
+    if (!this.textoBusqueda.trim()) return this.registros;
+    const q = this.textoBusqueda.toLowerCase();
+    return this.registros.filter(r =>
+      (r.fecha ?? '').includes(q) ||
+      (r.quimico?.nombre ?? '').toLowerCase().includes(q)
+    );
+  }
+
+  get stats() {
+    const r = this.registrosFiltrados;
+    if (!r.length) return null;
+    const vals = r.map((x: any) => +x['produccion_m3_dia']).filter(v => !isNaN(v) && v > 0);
+    const total = vals.reduce((a, b) => a + b, 0);
+    return {
+      total:     r.length,
+      totalProd: total.toFixed(1),
+      avgProd:   vals.length ? (total / vals.length).toFixed(1) : '-',
+    };
+  }
 
   ngOnInit() {
     this.cargarRegistros();
@@ -68,59 +93,57 @@ export class ConsumoMensualReporte implements OnInit {
     this.mesSeleccionado = '';
     this.anioSeleccionado = '';
     this.quimicoSeleccionado = '';
+    this.textoBusqueda = '';
     this.cargarRegistros();
   }
 
   async exportarExcel() {
-    if (this.registros.length === 0) {
-      alert('No hay datos para exportar');
-      return;
-    }
-
-    const workbook = new ExcelJS.Workbook();
-    const worksheet = workbook.addWorksheet('Consumo Mensual');
-
-    worksheet.columns = [
-      { header: 'Fecha', key: 'fecha', width: 12 },
-      { header: 'Químico', key: 'quimico', width: 20 },
-      { header: 'Mes', key: 'mes', width: 10 },
-      { header: 'Año', key: 'anio', width: 10 },
-      { header: 'Consumo (kg)', key: 'consumo_kg', width: 14 },
-      { header: 'Ingreso (kg)', key: 'ingreso_kg', width: 14 },
-      { header: 'Guía #', key: 'guia_numero', width: 12 },
-      { header: 'Remanente (kg)', key: 'remanente_kg', width: 15 },
-      { header: 'Producción (m³/día)', key: 'produccion_m3_dia', width: 18 }
-    ];
-
-    this.registros.forEach(reg => {
-      worksheet.addRow({
-        fecha: reg.fecha,
-        quimico: reg.quimico?.nombre || reg.quimico_id,
-        mes: reg.mes,
-        anio: reg.anio,
-        consumo_kg: reg.consumo_kg,
-        ingreso_kg: reg.ingreso_kg,
-        guia_numero: reg.guia_numero,
-        remanente_kg: reg.remanente_kg,
-        produccion_m3_dia: reg.produccion_m3_dia
+    if (!this.registros.length) { alert('No hay datos para exportar'); return; }
+    this.exportando = true;
+    try {
+      const wb = new ExcelJS.Workbook();
+      wb.creator = 'SICOP - Planta La Esperanza';
+      wb.created = new Date();
+      const ws = wb.addWorksheet('Consumo Mensual', {
+        pageSetup: { paperSize: 9, orientation: 'landscape' }
       });
-    });
-
-    worksheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
-    worksheet.getRow(1).fill = {
-      type: 'pattern',
-      pattern: 'solid',
-      fgColor: { argb: 'FF4472C4' }
-    };
-
-    const buffer = await workbook.xlsx.writeBuffer();
-    const fecha = new Date().toISOString().split('T')[0];
-    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `consumo_mensual_${fecha}.xlsx`;
-    a.click();
-    window.URL.revokeObjectURL(url);
+      ws.columns = [
+        { header: 'Fecha',               key: 'fecha',             width: 13 },
+        { header: 'Químico',             key: 'quimico',           width: 23 },
+        { header: 'Mes',                 key: 'mes',               width: 9  },
+        { header: 'Año',                 key: 'anio',              width: 9  },
+        { header: 'Consumo (kg)',        key: 'consumo_kg',        width: 15 },
+        { header: 'Ingreso (kg)',        key: 'ingreso_kg',        width: 15 },
+        { header: 'Guía #',             key: 'guia_numero',       width: 12 },
+        { header: 'Remanente (kg)',      key: 'remanente_kg',      width: 15 },
+        { header: 'Producción (m³/día)', key: 'produccion_m3_dia', width: 20 },
+      ];
+      const hdr = ws.getRow(1);
+      hdr.font      = { bold: true, color: { argb: 'FFFFFFFF' }, size: 10 };
+      hdr.fill      = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0C4A6E' } };
+      hdr.alignment = { vertical: 'middle', horizontal: 'center' };
+      hdr.height    = 20;
+      this.registros.forEach((reg, i) => {
+        const row = ws.addRow({
+          fecha: reg.fecha, quimico: reg.quimico?.nombre || reg.quimico_id,
+          mes: reg.mes, anio: reg.anio, consumo_kg: reg.consumo_kg,
+          ingreso_kg: reg.ingreso_kg, guia_numero: reg.guia_numero,
+          remanente_kg: reg.remanente_kg, produccion_m3_dia: reg.produccion_m3_dia,
+        });
+        if (i % 2 === 1) row.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEFF6FF' } };
+      });
+      const mes = this.mesSeleccionado.toString().padStart(2, '0') || (new Date().getMonth() + 1).toString().padStart(2, '0');
+      const anio = this.anioSeleccionado || new Date().getFullYear().toString();
+      const buffer = await wb.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Planta_LaEsperanza_ConsumoMensual_${anio}-${mes}.xlsx`;
+      a.click();
+      window.URL.revokeObjectURL(url);
+    } finally {
+      this.exportando = false;
+    }
   }
 }

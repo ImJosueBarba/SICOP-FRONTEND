@@ -1,25 +1,51 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 
 @Component({
   selector: 'app-control-operacion-reporte',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './control-operacion-reporte.html',
-  styleUrl: './control-operacion-reporte.css'
+  styleUrl: './control-operacion-reporte.css',
+  encapsulation: ViewEncapsulation.None
 })
 export class ControlOperacionReporte implements OnInit {
+  private http = inject(HttpClient);
+
   registros: any[] = [];
   loading = false;
+  exportando = false;
   error: string | null = null;
-  
-  // Filtros
-  fechaInicio: string = '';
-  fechaFin: string = '';
-  
-  constructor(private http: HttpClient) {}
+
+  fechaInicio = '';
+  fechaFin = '';
+  textoBusqueda = '';
+
+  get registrosFiltrados(): any[] {
+    if (!this.textoBusqueda.trim()) return this.registros;
+    const q = this.textoBusqueda.toLowerCase();
+    return this.registros.filter(r =>
+      (r.fecha ?? '').includes(q) || (r.hora ?? '').toLowerCase().includes(q)
+    );
+  }
+
+  get stats() {
+    const r = this.registrosFiltrados;
+    if (!r.length) return null;
+    const vals = (f: string) => r.map((x: any) => +x[f]).filter(v => !isNaN(v) && v > 0);
+    const avg  = (a: number[]) => a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(2) : '-';
+    const turbAC = vals('turbedad_ac');
+    return {
+      total:     r.length,
+      avgTurbAC: avg(turbAC),
+      maxTurbAC: turbAC.length ? Math.max(...turbAC).toFixed(2) : '-',
+      avgTurbAT: avg(vals('turbedad_at')),
+      avgCloro:  avg(vals('cloro_residual')),
+    };
+  }
 
   ngOnInit() {
     this.cargarRegistros();
@@ -63,37 +89,25 @@ export class ControlOperacionReporte implements OnInit {
   limpiarFiltros() {
     this.fechaInicio = '';
     this.fechaFin = '';
+    this.textoBusqueda = '';
     this.cargarRegistros();
   }
 
-  async exportarExcel() {
-    if (this.registros.length === 0) {
-      alert('No hay datos para exportar');
-      return;
-    }
-
-    // Obtener la fecha del primer registro
-    const fecha = this.registros[0]?.fecha || new Date().toISOString().split('T')[0];
-    
-    // Llamar al endpoint del backend
-    const url = `http://localhost:8000/api/control-operacion/exportar-excel/fecha/${fecha}`;
-    
-    try {
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error('Error al generar el archivo Excel');
-      }
-      
-      const blob = await response.blob();
-      const downloadUrl = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = downloadUrl;
-      a.download = `control_operacion_${fecha}.xlsx`;
-      a.click();
-      window.URL.revokeObjectURL(downloadUrl);
-    } catch (error) {
-      console.error('Error al exportar:', error);
-      alert('Error al exportar el archivo Excel');
-    }
+  exportarExcel() {
+    if (!this.registros.length) { alert('No hay datos para exportar'); return; }
+    this.exportando = true;
+    const fecha = this.fechaInicio || this.registros[0]?.fecha || new Date().toISOString().split('T')[0];
+    this.http.get(`http://localhost:8000/api/control-operacion/exportar-excel/fecha/${fecha}`, { responseType: 'blob' })
+      .subscribe({
+        next: (blob: Blob) => {
+          const a = document.createElement('a');
+          a.href = window.URL.createObjectURL(blob);
+          a.download = `Planta_LaEsperanza_ControlOperacion_${fecha}.xlsx`;
+          a.click();
+          window.URL.revokeObjectURL(a.href);
+          this.exportando = false;
+        },
+        error: () => { alert('Error al exportar el archivo Excel'); this.exportando = false; }
+      });
   }
 }

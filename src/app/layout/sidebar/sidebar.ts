@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, ViewEncapsulation } from '@angular/core';
+import { Component, Input, OnInit, inject, signal, ViewEncapsulation } from '@angular/core';
 import { Router, RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../auth/auth.service';
@@ -23,6 +23,8 @@ interface MenuItem {
 export class Sidebar implements OnInit {
   private authService = inject(AuthService);
   private router = inject(Router);
+
+  @Input() mobileOpen = false;
 
   currentUser: any = null;
   sidebarCollapsed = signal(false);
@@ -150,10 +152,17 @@ export class Sidebar implements OnInit {
 
   hasAccess(roles?: string[]): boolean {
     if (!roles || roles.length === 0) return true;
-    if (!this.currentUser || !this.currentUser.rol) return false;
-    
-    // Verificar contra la categoría del rol
-    return roles.includes(this.currentUser.rol.categoria);
+    if (!this.currentUser) return false;
+    // Use boolean flags (most reliable)
+    if (roles.includes('OPERADOR') && this.currentUser.es_operador) return true;
+    if (roles.includes('ADMINISTRADOR') && this.currentUser.es_administrador) return true;
+    if (!this.currentUser.rol) return false;
+    // Check categoria (case-insensitive)
+    const cat = (this.currentUser.rol.categoria ?? '').toUpperCase().trim();
+    if (cat && roles.some(r => r.toUpperCase() === cat)) return true;
+    // Check rol.nombre as last fallback (e.g. 'Operador' -> 'OPERADOR')
+    const nombre = (this.currentUser.rol.nombre ?? '').toUpperCase().trim();
+    return nombre.length > 0 && roles.some(r => r.toUpperCase() === nombre);
   }
 
   isActive(route?: string): boolean {

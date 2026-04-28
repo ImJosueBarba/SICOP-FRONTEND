@@ -20,46 +20,11 @@ import { ConsumoMensualReporte } from './pages/reportes/consumo-mensual-reporte/
 export const routes: Routes = [
   { path: 'login', component: Login },
   { path: '', component: Home, canActivate: [authGuard] },
+  { path: 'home', component: Home, canActivate: [authGuard] },
   {
     path: 'profile',
     loadComponent: () => import('./pages/profile/profile').then(m => m.Profile),
     canActivate: [authGuard]
-  },
-  {
-    path: 'control-operacion',
-    component: ControlOperacion,
-    canActivate: [authGuard],
-    data: { roles: ['OPERADOR', 'ADMIN'] }
-  },
-  {
-    path: 'produccion-filtros',
-    component: ProduccionFiltros,
-    canActivate: [authGuard],
-    data: { roles: ['OPERADOR', 'ADMIN'] }
-  },
-  {
-    path: 'consumo-quimicos',
-    component: ConsumoQuimicos,
-    canActivate: [authGuard],
-    data: { roles: ['OPERADOR', 'ADMIN'] }
-  },
-  {
-    path: 'consumo-mensual',
-    loadComponent: () => import('./forms/consumo-mensual/consumo-mensual').then(m => m.ConsumoMensual),
-    canActivate: [authGuard],
-    data: { roles: ['OPERADOR', 'ADMIN'] }
-  },
-  {
-    path: 'control-cloro',
-    component: ControlCloro,
-    canActivate: [authGuard],
-    data: { roles: ['OPERADOR', 'ADMIN'] }
-  },
-  {
-    path: 'monitoreo-fisicoquimico',
-    component: MonitoreoFisicoquimico,
-    canActivate: [authGuard],
-    data: { roles: ['OPERADOR', 'ADMIN'] }
   },
   {
     path: 'admin',
@@ -79,11 +44,7 @@ export const routes: Routes = [
     canActivate: [authGuard],
     data: { roles: ['ADMINISTRADOR'] }
   },
-  {
-    path: 'home',
-    component: Home,
-    canActivate: [authGuard]
-  },
+  // ── Formularios de registro ──────────────────────────────────
   {
     path: 'forms/control-operacion',
     component: ControlOperacion,
@@ -120,7 +81,7 @@ export const routes: Routes = [
     canActivate: [authGuard],
     data: { roles: ['OPERADOR', 'ADMINISTRADOR'] }
   },
-  // Rutas de reportes
+  // ── Reportes / Exportar Excel ────────────────────────────────
   {
     path: 'reportes/control-operacion',
     component: ControlOperacionReporte,

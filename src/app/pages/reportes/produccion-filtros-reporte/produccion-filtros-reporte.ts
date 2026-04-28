@@ -1,25 +1,49 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 
 @Component({
   selector: 'app-produccion-filtros-reporte',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './produccion-filtros-reporte.html',
-  styleUrl: './produccion-filtros-reporte.css'
+  styleUrl: './produccion-filtros-reporte.css',
+  encapsulation: ViewEncapsulation.None
 })
 export class ProduccionFiltrosReporte implements OnInit {
+  private http = inject(HttpClient);
+
   registros: any[] = [];
   loading = false;
+  exportando = false;
   error: string | null = null;
-  
-  fechaInicio: string = '';
-  fechaFin: string = '';
-  filtroFecha: string = ''; // Para exportar (YYYY-MM-DD)
-  
-  constructor(private http: HttpClient) {}
+
+  fechaInicio = '';
+  fechaFin = '';
+  textoBusqueda = '';
+
+  get registrosFiltrados(): any[] {
+    if (!this.textoBusqueda.trim()) return this.registros;
+    const q = this.textoBusqueda.toLowerCase();
+    return this.registros.filter(r =>
+      (r.fecha ?? '').includes(q) || (r.hora ?? '').includes(q)
+    );
+  }
+
+  get stats() {
+    const r = this.registrosFiltrados;
+    if (!r.length) return null;
+    const caudales = r.map((x: any) => +x['caudal_total']).filter(v => !isNaN(v) && v > 0);
+    const avg = (a: number[]) => a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(2) : '-';
+    return {
+      total:     r.length,
+      avgCaudal: avg(caudales),
+      maxCaudal: caudales.length ? Math.max(...caudales).toFixed(2) : '-',
+      minCaudal: caudales.length ? Math.min(...caudales).toFixed(2) : '-',
+    };
+  }
 
   ngOnInit() {
     this.cargarRegistros();
@@ -63,34 +87,25 @@ export class ProduccionFiltrosReporte implements OnInit {
   limpiarFiltros() {
     this.fechaInicio = '';
     this.fechaFin = '';
+    this.textoBusqueda = '';
     this.cargarRegistros();
   }
 
-  async exportarExcel() {
-    if (!this.filtroFecha) {
-      alert('Seleccione una fecha para exportar');
-      return;
-    }
-
-    try {
-      const fecha = this.filtroFecha;
-      
-      const response = await fetch(`http://localhost:8000/api/produccion-filtros/exportar-excel/fecha/${fecha}`);
-      
-      if (!response.ok) {
-        throw new Error('Error al generar el Excel');
-      }
-      
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `produccion_filtros_${fecha}.xlsx`;
-      a.click();
-      window.URL.revokeObjectURL(url);
-    } catch (error) {
-      console.error('Error al exportar:', error);
-      alert('Error al exportar a Excel');
-    }
+  exportarExcel() {
+    if (!this.registros.length) { alert('No hay datos para exportar'); return; }
+    this.exportando = true;
+    const fecha = this.fechaInicio || this.registros[0]?.fecha || new Date().toISOString().split('T')[0];
+    this.http.get(`http://localhost:8000/api/produccion-filtros/exportar-excel/fecha/${fecha}`, { responseType: 'blob' })
+      .subscribe({
+        next: (blob: Blob) => {
+          const a = document.createElement('a');
+          a.href = window.URL.createObjectURL(blob);
+          a.download = `Planta_LaEsperanza_ProduccionFiltros_${fecha}.xlsx`;
+          a.click();
+          window.URL.revokeObjectURL(a.href);
+          this.exportando = false;
+        },
+        error: () => { alert('Error al exportar el archivo Excel'); this.exportando = false; }
+      });
   }
 }

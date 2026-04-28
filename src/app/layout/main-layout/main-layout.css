@@ -1,23 +1,25 @@
+/* ================================================================
+   MAIN LAYOUT
+   ================================================================ */
+
 .layout-container {
   display: flex;
   min-height: 100vh;
-  background: #f9fafb;
+  background: #f0f4f8;
   transition: background 0.3s ease;
 }
 
 html.dark .layout-container {
-  background: #0f172a !important;
+  background: #0f172a;
 }
 
-/* Sidebar Overlay for Mobile */
+/* Sidebar Overlay (mobile) */
 .sidebar-overlay {
   display: none;
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(2px);
   z-index: 9998;
   opacity: 0;
   transition: opacity 0.3s ease;
@@ -29,21 +31,21 @@ html.dark .layout-container {
   pointer-events: auto;
 }
 
-/* Main Wrapper */
+/* Main content area */
 .main-wrapper {
   flex: 1;
   display: flex;
   flex-direction: column;
-  margin-left: 290px;
-  transition: margin-left 0.3s ease;
+  margin-left: 268px;
+  transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   min-height: 100vh;
+  min-width: 0;
 }
 
 .main-wrapper.sidebar-collapsed {
-  margin-left: 90px;
+  margin-left: 72px;
 }
 
-/* Main Content */
 .main-content {
   flex: 1;
   display: flex;
@@ -51,24 +53,15 @@ html.dark .layout-container {
 }
 
 .content-wrapper {
-  padding: 1rem;
+  padding: 1.5rem;
   max-width: 1600px;
   margin: 0 auto;
   width: 100%;
 }
 
-/* Dark Mode Support */
-html.dark .layout-container,
-.dark .layout-container {
-  background: #0f172a;
-}
-
 /* Responsive */
 @media (max-width: 1024px) {
-  .main-wrapper {
-    margin-left: 0;
-  }
-
+  .main-wrapper,
   .main-wrapper.sidebar-collapsed {
     margin-left: 0;
   }
@@ -78,11 +71,17 @@ html.dark .layout-container,
   }
 
   .content-wrapper {
-    padding: 1rem;
+    padding: 1.25rem;
   }
 }
 
 @media (max-width: 768px) {
+  .content-wrapper {
+    padding: 1rem;
+  }
+}
+
+@media (max-width: 480px) {
   .content-wrapper {
     padding: 0.75rem;
   }

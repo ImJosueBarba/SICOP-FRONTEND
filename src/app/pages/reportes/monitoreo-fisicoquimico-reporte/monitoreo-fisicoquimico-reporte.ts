@@ -1,25 +1,51 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 
 @Component({
   selector: 'app-monitoreo-fisicoquimico-reporte',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './monitoreo-fisicoquimico-reporte.html',
-  styleUrl: './monitoreo-fisicoquimico-reporte.css'
+  styleUrl: './monitoreo-fisicoquimico-reporte.css',
+  encapsulation: ViewEncapsulation.None
 })
 export class MonitoreoFisicoquimicoReporte implements OnInit {
+  private http = inject(HttpClient);
+
   registros: any[] = [];
   loading = false;
+  exportando = false;
   error: string | null = null;
-  
-  fechaInicio: string = '';
-  fechaFin: string = '';
-  filtroFecha: string = ''; // Para exportar (YYYY-MM-DD)
-  
-  constructor(private http: HttpClient) {}
+
+  fechaInicio = '';
+  fechaFin = '';
+  textoBusqueda = '';
+
+  get registrosFiltrados(): any[] {
+    if (!this.textoBusqueda.trim()) return this.registros;
+    const q = this.textoBusqueda.toLowerCase();
+    return this.registros.filter(r =>
+      (r.fecha ?? '').includes(q) ||
+      (r.muestra_numero ?? '').toString().includes(q) ||
+      (r.hora ?? '').includes(q)
+    );
+  }
+
+  get stats() {
+    const r = this.registrosFiltrados;
+    if (!r.length) return null;
+    const vals = (f: string) => r.map((x: any) => +x[f]).filter(v => !isNaN(v) && v > 0);
+    const avg  = (a: number[]) => a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(2) : '-';
+    return {
+      total:     r.length,
+      avgPhAT:   avg(vals('at_ph')),
+      avgTdsAT:  avg(vals('at_tds')),
+      avgTempAT: avg(vals('at_temperatura')),
+    };
+  }
 
   ngOnInit() {
     this.cargarRegistros();
@@ -63,35 +89,25 @@ export class MonitoreoFisicoquimicoReporte implements OnInit {
   limpiarFiltros() {
     this.fechaInicio = '';
     this.fechaFin = '';
+    this.textoBusqueda = '';
     this.cargarRegistros();
   }
 
-  async exportarExcel() {
-    if (!this.filtroFecha) {
-      alert('Seleccione una fecha para exportar');
-      return;
-    }
-
-    try {
-      // filtroFecha ya viene en formato YYYY-MM-DD del input type="date"
-      const fecha = this.filtroFecha;
-      
-      const response = await fetch(`http://localhost:8000/api/monitoreo-fisicoquimico/exportar-excel/fecha/${fecha}`);
-      
-      if (!response.ok) {
-        throw new Error('Error al generar el Excel');
-      }
-      
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `monitoreo_fisicoquimico_${fecha}.xlsx`;
-      a.click();
-      window.URL.revokeObjectURL(url);
-    } catch (error) {
-      console.error('Error al exportar:', error);
-      alert('Error al exportar a Excel');
-    }
+  exportarExcel() {
+    if (!this.registros.length) { alert('No hay datos para exportar'); return; }
+    this.exportando = true;
+    const fecha = this.fechaInicio || this.registros[0]?.fecha || new Date().toISOString().split('T')[0];
+    this.http.get(`http://localhost:8000/api/monitoreo-fisicoquimico/exportar-excel/fecha/${fecha}`, { responseType: 'blob' })
+      .subscribe({
+        next: (blob: Blob) => {
+          const a = document.createElement('a');
+          a.href = window.URL.createObjectURL(blob);
+          a.download = `Planta_LaEsperanza_Fisicoquimico_${fecha}.xlsx`;
+          a.click();
+          window.URL.revokeObjectURL(a.href);
+          this.exportando = false;
+        },
+        error: () => { alert('Error al exportar el archivo Excel'); this.exportando = false; }
+      });
   }
 }

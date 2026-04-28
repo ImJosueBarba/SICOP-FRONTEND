@@ -3,8 +3,8 @@
     justify-content: center;
     align-items: center;
     min-height: 100vh;
-    background: 
-        linear-gradient(135deg, rgba(15, 32, 39, 0.85) 0%, rgba(32, 58, 67, 0.85) 50%, rgba(44, 83, 100, 0.85) 100%),
+    background:
+        linear-gradient(135deg, rgba(8, 20, 44, 0.92) 0%, rgba(13, 31, 68, 0.90) 50%, rgba(6, 40, 80, 0.88) 100%),
         url('/images/fondo.png') center/cover no-repeat;
     padding: 2rem;
     position: relative;
@@ -28,27 +28,27 @@
 }
 
 .shape-1 {
-    width: 400px;
-    height: 400px;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    top: -100px;
-    left: -100px;
+    width: 480px;
+    height: 480px;
+    background: linear-gradient(135deg, #0ea5e9 0%, #0369a1 100%);
+    top: -180px;
+    left: -120px;
     animation-delay: 0s;
 }
 
 .shape-2 {
-    width: 350px;
-    height: 350px;
-    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-    bottom: -100px;
+    width: 380px;
+    height: 380px;
+    background: linear-gradient(135deg, #059669 0%, #0ea5e9 100%);
+    bottom: -120px;
     right: -100px;
     animation-delay: 5s;
 }
 
 .shape-3 {
-    width: 300px;
-    height: 300px;
-    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    width: 320px;
+    height: 320px;
+    background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
@@ -297,18 +297,16 @@
 .login-button {
     width: 100%;
     padding: 1.1rem;
-    font-size: 1.1rem;
+    font-size: 1.0625rem;
     font-weight: 700;
-    letter-spacing: 1px;
+    letter-spacing: 0.04em;
     color: #fff;
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0.15));
-    border: 2px solid rgba(255, 255, 255, 0.3);
+    background: linear-gradient(135deg, #0ea5e9 0%, #0369a1 100%);
+    border: none;
     border-radius: 16px;
     cursor: pointer;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 4px 20px rgba(14, 165, 233, 0.4);
     animation: fadeIn 0.6s ease-out 0.4s backwards;
     position: relative;
     overflow: hidden;
@@ -327,9 +325,8 @@
 
 .login-button:hover:not(:disabled) {
     transform: translateY(-3px);
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
-    border-color: rgba(255, 255, 255, 0.5);
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.2));
+    box-shadow: 0 8px 32px rgba(14, 165, 233, 0.55);
+    background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
 }
 
 .login-button:hover:not(:disabled)::before {

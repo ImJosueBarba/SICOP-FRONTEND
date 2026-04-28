@@ -132,18 +132,19 @@ export class AuthService {
 
     hasRole(allowedRoles: string[]): boolean {
         const user = this.currentUserSubject.value;
-        if (!user || !user.rol) return false;
-        
-        // Verificar contra la categoria del rol
-        if (allowedRoles.includes(user.rol.categoria)) {
-            return true;
-        }
-        
-        // Mantener compatibilidad con ADMIN como alias de ADMINISTRADOR
-        if (user.rol.categoria === 'ADMINISTRADOR' && allowedRoles.includes('ADMIN')) {
-            return true;
-        }
-        
+        if (!user) return false;
+        // Use boolean flags (most reliable)
+        if (allowedRoles.includes('OPERADOR') && user.es_operador) return true;
+        if (allowedRoles.includes('ADMINISTRADOR') && user.es_administrador) return true;
+        if (!user.rol) return false;
+        // Check categoria (case-insensitive)
+        const cat = (user.rol.categoria ?? '').toUpperCase().trim();
+        if (cat && allowedRoles.some(r => r.toUpperCase() === cat)) return true;
+        // Check rol.nombre as fallback (e.g. 'Operador' -> 'OPERADOR')
+        const nombre = (user.rol.nombre ?? '').toUpperCase().trim();
+        if (nombre && allowedRoles.some(r => r.toUpperCase() === nombre)) return true;
+        // Compatibility: ADMIN alias
+        if (cat === 'ADMINISTRADOR' && allowedRoles.includes('ADMIN')) return true;
         return false;
     }
 

@@ -1,26 +1,51 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 
 @Component({
   selector: 'app-consumo-diario-reporte',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './consumo-diario-reporte.html',
-  styleUrl: './consumo-diario-reporte.css'
+  styleUrl: './consumo-diario-reporte.css',
+  encapsulation: ViewEncapsulation.None
 })
 export class ConsumoDiarioReporte implements OnInit {
+  private http = inject(HttpClient);
+
   registros: any[] = [];
   loading = false;
+  exportando = false;
   error: string | null = null;
-  
-  fechaInicio: string = '';
-  fechaFin: string = '';
-  quimicoSeleccionado: string = '';
-  fechaExportar: string = '';
-  
-  constructor(private http: HttpClient) {}
+
+  fechaInicio = '';
+  fechaFin = '';
+  quimicoSeleccionado = '';
+  textoBusqueda = '';
+
+  get registrosFiltrados(): any[] {
+    if (!this.textoBusqueda.trim()) return this.registros;
+    const q = this.textoBusqueda.toLowerCase();
+    return this.registros.filter(r =>
+      (r.fecha ?? '').includes(q) ||
+      (r.quimico?.nombre ?? r.quimico_id ?? '').toLowerCase().includes(q)
+    );
+  }
+
+  get stats() {
+    const r = this.registrosFiltrados;
+    if (!r.length) return null;
+    const sum = (f: string) => r.reduce((a: number, x: any) => a + (+x[f] || 0), 0);
+    const total = sum('total_consumo');
+    const cnt   = r.filter((x: any) => +x['total_consumo'] > 0).length;
+    return {
+      total:        r.length,
+      totalConsumo: total.toFixed(2),
+      avgConsumo:   cnt ? (total / cnt).toFixed(2) : '-',
+    };
+  }
 
   ngOnInit() {
     this.cargarRegistros();
@@ -68,32 +93,25 @@ export class ConsumoDiarioReporte implements OnInit {
     this.fechaInicio = '';
     this.fechaFin = '';
     this.quimicoSeleccionado = '';
+    this.textoBusqueda = '';
     this.cargarRegistros();
   }
 
-  async exportarExcel() {
-    if (!this.fechaExportar) {
-      alert('Por favor seleccione una fecha para exportar');
-      return;
-    }
-
-    try {
-      const response = await fetch(`http://localhost:8000/api/consumo-diario/exportar-excel/fecha/${this.fechaExportar}`);
-      
-      if (!response.ok) {
-        throw new Error('Error al exportar');
-      }
-
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `consumo_diario_${this.fechaExportar}.xlsx`;
-      a.click();
-      window.URL.revokeObjectURL(url);
-    } catch (error) {
-      console.error('Error:', error);
-      alert('Error al exportar el archivo');
-    }
+  exportarExcel() {
+    if (!this.registros.length) { alert('No hay datos para exportar'); return; }
+    this.exportando = true;
+    const fecha = this.fechaInicio || this.registros[0]?.fecha || new Date().toISOString().split('T')[0];
+    this.http.get(`http://localhost:8000/api/consumo-diario/exportar-excel/fecha/${fecha}`, { responseType: 'blob' })
+      .subscribe({
+        next: (blob: Blob) => {
+          const a = document.createElement('a');
+          a.href = window.URL.createObjectURL(blob);
+          a.download = `Planta_LaEsperanza_ConsumoDiario_${fecha}.xlsx`;
+          a.click();
+          window.URL.revokeObjectURL(a.href);
+          this.exportando = false;
+        },
+        error: () => { alert('Error al exportar el archivo Excel'); this.exportando = false; }
+      });
   }
 }

@@ -1,114 +1,277 @@
 <div class="dashboard-container">
-  <!-- Welcome Section -->
-  <div class="welcome-section">
-    <div class="welcome-content">
-      <div class="welcome-text">
-        <h1>¡Bienvenido, {{ currentUser?.nombre || 'Usuario' }}!</h1>
-        <p class="welcome-subtitle">{{ currentTime }}</p>
-      </div>
-      <div class="welcome-icon">
-        <i class="pi pi-sun"></i>
-      </div>
-    </div>
-  </div>
 
-  <!-- Stats Cards -->
-  <div class="stats-grid">
-    <div class="stat-card stat-blue">
-      <div class="stat-icon">
-        <i class="pi pi-droplet"></i>
-      </div>
-      <div class="stat-content">
-        <p class="stat-label">Calidad del Agua</p>
-        <h3 class="stat-value">Óptima</h3>
-      </div>
-    </div>
-
-    <div class="stat-card stat-green">
-      <div class="stat-icon">
-        <i class="pi pi-check-circle"></i>
-      </div>
-      <div class="stat-content">
-        <p class="stat-label">Sistema</p>
-        <h3 class="stat-value">Operativo</h3>
-      </div>
-    </div>
-
-    <div class="stat-card stat-purple">
-      <div class="stat-icon">
-        <i class="pi pi-chart-line"></i>
-      </div>
-      <div class="stat-content">
-        <p class="stat-label">Producción</p>
-        <h3 class="stat-value">Normal</h3>
-      </div>
-    </div>
-
-    <div class="stat-card stat-orange">
-      <div class="stat-icon">
-        <i class="pi pi-clock"></i>
-      </div>
-      <div class="stat-content">
-        <p class="stat-label">Último Control</p>
-        <h3 class="stat-value">Hoy</h3>
-      </div>
-    </div>
-  </div>
-
-  <!-- Quick Actions -->
-  <div class="section-header">
-    <h2>Acciones Rápidas</h2>
-    <p>Accede directamente a los módulos del sistema</p>
-  </div>
-
-  <div class="actions-grid">
-    @for (action of getVisibleActions(); track action.route) {
-      <a [routerLink]="action.route" class="action-card" [attr.data-color]="action.color">
-        <div class="action-icon">
-          <i class="pi {{ action.icon }}"></i>
+  <!-- ════════════════════════════════════════
+       HERO BANNER
+  ════════════════════════════════════════ -->
+  <div class="hero-banner">
+    <div class="hero-content">
+      <div class="hero-left">
+        <div class="hero-eyebrow">
+          <i class="pi pi-home"></i>
+          Panel Principal
         </div>
-        <div class="action-content">
-          <h3>{{ action.title }}</h3>
-          <p>{{ action.description }}</p>
+        <h1 class="hero-title">
+          ¡Bienvenido, {{ currentUser?.nombre?.split(' ')[0] || 'Usuario' }}!
+        </h1>
+        <p class="hero-subtitle">{{ currentTime }}</p>
+      </div>
+
+      <div class="hero-right">
+        <!-- Operational status -->
+        <div class="status-pill">
+          <span class="status-dot"></span>
+          <div>
+            <div class="status-pill-text">Sistema Operativo</div>
+            <div class="status-pill-sub">Planta activa</div>
+          </div>
         </div>
-        <div class="action-arrow">
-          <i class="pi pi-arrow-right"></i>
+        <!-- Water quality status -->
+        <div class="status-pill">
+          <i class="pi pi-droplet" style="color:#38bdf8; font-size:1rem;"></i>
+          <div>
+            <div class="status-pill-text">Calidad Óptima</div>
+            <div class="status-pill-sub">Parámetros OK</div>
+          </div>
         </div>
-      </a>
-    }
+      </div>
+    </div>
   </div>
 
-  <!-- Info Section -->
-  <div class="info-section">
+  <!-- ════════════════════════════════════════
+       KPI CARDS
+  ════════════════════════════════════════ -->
+  <div class="kpi-grid">
+
+    <!-- Calidad del agua -->
+    <div class="kpi-card kpi-blue">
+      <div class="kpi-top">
+        <div class="kpi-icon-wrap">
+          <i class="pi pi-droplet"></i>
+        </div>
+        <span class="kpi-badge positive">
+          <i class="pi pi-check"></i> Óptima
+        </span>
+      </div>
+      <div class="kpi-bottom">
+        <p class="kpi-label">Calidad del Agua</p>
+        <h3 class="kpi-value">98.5%</h3>
+        <p class="kpi-sub">Cumplimiento norma OPS/OMS</p>
+      </div>
+    </div>
+
+    <!-- Estado del sistema -->
+    <div class="kpi-card kpi-green">
+      <div class="kpi-top">
+        <div class="kpi-icon-wrap">
+          <i class="pi pi-check-circle"></i>
+        </div>
+        <span class="kpi-badge positive">
+          <i class="pi pi-bolt"></i> Activo
+        </span>
+      </div>
+      <div class="kpi-bottom">
+        <p class="kpi-label">Estado del Sistema</p>
+        <h3 class="kpi-value">Operativo</h3>
+        <p class="kpi-sub">Todos los módulos en línea</p>
+      </div>
+    </div>
+
+    <!-- Producción diaria -->
+    <div class="kpi-card kpi-amber">
+      <div class="kpi-top">
+        <div class="kpi-icon-wrap">
+          <i class="pi pi-chart-line"></i>
+        </div>
+        <span class="kpi-badge neutral">
+          <i class="pi pi-minus"></i> Normal
+        </span>
+      </div>
+      <div class="kpi-bottom">
+        <p class="kpi-label">Producción Hoy</p>
+        <h3 class="kpi-value">Normal</h3>
+        <p class="kpi-sub">Dentro del rango esperado</p>
+      </div>
+    </div>
+
+    <!-- Último registro -->
+    <div class="kpi-card kpi-purple">
+      <div class="kpi-top">
+        <div class="kpi-icon-wrap">
+          <i class="pi pi-clock"></i>
+        </div>
+        <span class="kpi-badge neutral">
+          <i class="pi pi-calendar"></i> Hoy
+        </span>
+      </div>
+      <div class="kpi-bottom">
+        <p class="kpi-label">Último Control</p>
+        <h3 class="kpi-value">Reciente</h3>
+        <p class="kpi-sub">Registros al día</p>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ════════════════════════════════════════
+       QUICK ACTIONS — Formularios de registro
+  ════════════════════════════════════════ -->
+  @if (getVisibleActions().length > 0) {
+    <div class="section-header">
+      <div class="section-header-left">
+        <h2>Registro de Datos</h2>
+        <p>Ingresa los registros operacionales de la planta</p>
+      </div>
+    </div>
+
+    <div class="actions-grid">
+      @for (action of getVisibleActions(); track action.route) {
+        <a [routerLink]="action.route" class="action-card" [attr.data-color]="action.color">
+          <div class="action-icon">
+            <i class="pi {{ action.icon }}"></i>
+          </div>
+          <div class="action-content">
+            <h3>{{ action.title }}</h3>
+            <p>{{ action.description }}</p>
+          </div>
+          <div class="action-arrow">
+            <i class="pi pi-arrow-right"></i>
+          </div>
+        </a>
+      }
+    </div>
+  }
+
+  <!-- ════════════════════════════════════════
+       REPORTES — Exportar a Excel
+  ════════════════════════════════════════ -->
+  @if (getVisibleReportes().length > 0) {
+    <div class="section-header">
+      <div class="section-header-left">
+        <h2>Reportes y Exportación</h2>
+        <p>Visualiza y exporta los reportes en formato Excel</p>
+      </div>
+    </div>
+
+    <div class="actions-grid">
+      @for (reporte of getVisibleReportes(); track reporte.route) {
+        <a [routerLink]="reporte.route" class="action-card reporte-card" [attr.data-color]="reporte.color">
+          <div class="action-icon">
+            <i class="pi {{ reporte.icon }}"></i>
+          </div>
+          <div class="action-content">
+            <h3>
+              {{ reporte.title }}
+              @if (reporte.badge) {
+                <span class="excel-badge">{{ reporte.badge }}</span>
+              }
+            </h3>
+            <p>{{ reporte.description }}</p>
+          </div>
+          <div class="action-arrow">
+            <i class="pi pi-arrow-right"></i>
+          </div>
+        </a>
+      }
+    </div>
+  }
+
+  <!-- ════════════════════════════════════════
+       INFO PANEL
+  ════════════════════════════════════════ -->
+  <div class="info-panel">
+
+    <!-- About card -->
     <div class="info-card">
-      <div class="info-header">
-        <i class="pi pi-info-circle"></i>
-        <h3>Planta de Tratamiento "La Esperanza"</h3>
+      <div class="info-card-header">
+        <div class="info-card-icon">
+          <i class="pi pi-info-circle"></i>
+        </div>
+        <h3>Planta "La Esperanza"</h3>
       </div>
-      <div class="info-content">
+      <div class="info-card-body">
         <p>
-          Sistema de gestión integral para el control y monitoreo de la calidad del agua potable.
-          Registre todos los parámetros operacionales y mantenga un control preciso de los procesos.
+          Sistema integral de control y monitoreo para la calidad del agua potable de 
+          Mancomunidad La Esperanza. Registre parámetros operacionales y mantenga 
+          trazabilidad completa de los procesos.
         </p>
-        <div class="info-features">
-          <div class="feature">
-            <i class="pi pi-check"></i>
+        <div class="feature-list">
+          <div class="feature-item">
+            <i class="pi pi-check-circle"></i>
             <span>Registro en tiempo real</span>
           </div>
-          <div class="feature">
-            <i class="pi pi-check"></i>
+          <div class="feature-item">
+            <i class="pi pi-check-circle"></i>
             <span>Reportes automáticos</span>
           </div>
-          <div class="feature">
-            <i class="pi pi-check"></i>
+          <div class="feature-item">
+            <i class="pi pi-check-circle"></i>
             <span>Trazabilidad completa</span>
           </div>
-          <div class="feature">
-            <i class="pi pi-check"></i>
+          <div class="feature-item">
+            <i class="pi pi-check-circle"></i>
             <span>Control de calidad</span>
+          </div>
+          <div class="feature-item">
+            <i class="pi pi-check-circle"></i>
+            <span>Auditoría de accesos</span>
+          </div>
+          <div class="feature-item">
+            <i class="pi pi-check-circle"></i>
+            <span>Dashboard analítico</span>
           </div>
         </div>
       </div>
     </div>
+
+    <!-- Operational metrics card -->
+    <div class="info-card">
+      <div class="info-card-header">
+        <div class="info-card-icon">
+          <i class="pi pi-chart-bar"></i>
+        </div>
+        <h3>Estado Operacional</h3>
+      </div>
+      <div class="info-card-body">
+        <div class="plant-stats-list">
+          <div class="plant-stat-row">
+            <span class="plant-stat-label">Eficiencia de filtrado</span>
+            <div class="plant-stat-bar-wrap">
+              <div class="plant-stat-bar bar-blue" style="width: 92%"></div>
+            </div>
+            <span class="plant-stat-value">92%</span>
+          </div>
+          <div class="plant-stat-row">
+            <span class="plant-stat-label">Dosificación ClO₂</span>
+            <div class="plant-stat-bar-wrap">
+              <div class="plant-stat-bar bar-green" style="width: 87%"></div>
+            </div>
+            <span class="plant-stat-value">87%</span>
+          </div>
+          <div class="plant-stat-row">
+            <span class="plant-stat-label">Caudal de producción</span>
+            <div class="plant-stat-bar-wrap">
+              <div class="plant-stat-bar bar-amber" style="width: 78%"></div>
+            </div>
+            <span class="plant-stat-value">78%</span>
+          </div>
+          <div class="plant-stat-row">
+            <span class="plant-stat-label">Cumplimiento normativa</span>
+            <div class="plant-stat-bar-wrap">
+              <div class="plant-stat-bar bar-purple" style="width: 98%"></div>
+            </div>
+            <span class="plant-stat-value">98%</span>
+          </div>
+          <div class="plant-stat-row">
+            <span class="plant-stat-label">Disponibilidad sistema</span>
+            <div class="plant-stat-bar-wrap">
+              <div class="plant-stat-bar bar-blue" style="width: 99%"></div>
+            </div>
+            <span class="plant-stat-value">99%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
   </div>
+
 </div>
